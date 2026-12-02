@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 enum MainApp {
     static let scheme = "iconotify"
     static let displayName = "Icon Notify"
-    static let version = "1.1.0"
+    static let version = "1.1.1"
 
     static func run() -> Never {
         let app = NSApplication.shared
@@ -772,7 +772,7 @@ private struct SetupGuide: View {
     @State private var _toast = ""
     private let _stepAnimationMs = 200
     private let _toastMs = 2500
-    private let _tabs = ["Connect", "Personalize", "Try it", "Agent prompt"]
+    private let _tabs = ["Connect", "Personalize", "Try it"]
 
     private var step: Int {
         return max(model.guideStep, 1)
@@ -865,10 +865,10 @@ private struct SetupGuide: View {
             .disabled(step == 1)
             .keyboardShortcut("[", modifiers: .command)
             Spacer()
-            Text("Step \(step) of 4").font(.caption).foregroundStyle(.secondary)
+            Text("Step \(step) of \(_tabs.count)").font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Button(step == 4 ? "Done" : "Next") {
-                if step < 4 {
+            Button(step == _tabs.count ? "Done" : "Next") {
+                if step < _tabs.count {
                     go(step + 1)
                 } else {
                     finish()
@@ -886,9 +886,9 @@ private struct SetupGuide: View {
 
     private var stepBar: some View {
         return HStack(alignment: .top, spacing: 0) {
-            ForEach(1...4, id: \.self) { number in
+            ForEach(1..._tabs.count, id: \.self) { number in
                 stepDot(number)
-                if number < 4 {
+                if number < _tabs.count {
                     Rectangle()
                         .fill(number < step ? theme.accentColor : Color(nsColor: .separatorColor))
                         .frame(height: number < step ? 2 : 1)
@@ -942,10 +942,8 @@ private struct SetupGuide: View {
             parts = ("powerplug", "Connect your AI tools", "Icon Notify wires itself only into the tools installed on this Mac.")
         case 2:
             parts = ("paintbrush", "Make it yours", "The icon, sounds and look every project uses until you change it.")
-        case 3:
-            parts = ("bell.badge", "Try it", "Send a banner and check that macOS lets it through.")
         default:
-            parts = ("text.bubble", "Let your AI agent do it", "An agent can do the whole setup for you with this prompt.")
+            parts = ("bell.badge", "Try it", "Send a banner and check that macOS lets it through.")
         }
         return HStack(spacing: 14) {
             Image(systemName: parts.0)
@@ -994,7 +992,7 @@ private struct SetupGuide: View {
                     AppearanceControls(model: model)
                 }
             }
-        case 3:
+        default:
             split(wide) {
                 Card(model: model, large: true, title: "Test banner") {
                     TestControls(model: model)
@@ -1002,21 +1000,6 @@ private struct SetupGuide: View {
             } right: {
                 Card(model: model, large: true, title: "Checks") {
                     ChecksList(model: model)
-                }
-            }
-        default:
-            split(wide) {
-                Card(model: model, large: true, title: "Setup prompt") {
-                    PromptView(model: model).frame(height: 240)
-                }
-            } right: {
-                Card(model: model, large: true, title: "What the agent will do") {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("- Check your macOS version and developer tools")
-                        Text("- Ask you for an icon and two sounds")
-                        Text("- Install Icon Notify and wire only its own tool")
-                        Text("- Send a test banner and run the checks")
-                    }
                 }
             }
             if _finished {
@@ -1079,19 +1062,17 @@ private struct SetupGuide: View {
             return model.tools.values.contains { $0.hasPrefix("Connected") }
         case 2:
             return model.config.defaultImage != nil || model.config.sounds != nil
-        case 3:
-            return model.testAllowed
         default:
-            return false
+            return model.testAllowed
         }
     }
 
     private func firstUndone() -> Int {
-        return (1...3).first { !isDone($0) } ?? 4
+        return (1..._tabs.count).first { !isDone($0) } ?? _tabs.count
     }
 
     private func go(_ number: Int) {
-        guard (1...4).contains(number), number != step else {
+        guard (1..._tabs.count).contains(number), number != step else {
             return
         }
         _finished = false

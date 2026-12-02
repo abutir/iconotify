@@ -15,9 +15,11 @@ enum ProjectResolver {
         if projects.isEmpty {
             return nil
         }
+        let home = Paths.normalize(Paths.home.path)
         var current = folder
         while true {
-            if projects[current] != nil {
+            // An icon set on the home folder would otherwise claim every unconfigured folder below it.
+            if projects[current] != nil && (current != home || current == folder) {
                 return current
             }
             if current == "/" {

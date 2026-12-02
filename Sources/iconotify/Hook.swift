@@ -18,7 +18,11 @@ struct HookEvent {
     }
 
     private static func parseEvent(_ json: [String: Any]) -> HookEvent {
-        let project = json["cwd"] as? String ?? FileManager.default.currentDirectoryPath
+        let isCodex = json["turn_id"] != nil || json["type"] as? String == "agent-turn-complete"
+        let env = ProcessInfo.processInfo.environment
+        // cwd follows every `cd` the agent runs; the launch folder keeps one session in one project.
+        let launchFolder = isCodex ? nil : env["CLAUDE_PROJECT_DIR"] ?? env["GEMINI_PROJECT_DIR"]
+        let project = launchFolder ?? json["cwd"] as? String ?? FileManager.default.currentDirectoryPath
         let name = json["hook_event_name"] as? String ?? ""
         // Codex hooks carry turn_id and Gemini hooks carry timestamp; Claude Code has neither.
         let hookSource = json["turn_id"] != nil ? "Codex" : json["timestamp"] != nil ? "Gemini CLI" : "Claude Code"
